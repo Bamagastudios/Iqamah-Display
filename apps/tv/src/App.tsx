@@ -10,6 +10,7 @@ import { monthDayFromResponse } from './api/monthSchedule';
 import { buildSlides, buildScheduleSlide } from './domain/content';
 import { burnInOffset } from './domain/ambient';
 import { resolveIqamah } from './domain/manualTimes';
+import { localPrayerTimes } from './domain/localTimes';
 import { Display } from './components/Display';
 import { Stage } from './components/Stage';
 
@@ -27,14 +28,23 @@ export default function App() {
   const datoIqamah = useDatoIqamah(); // iqāmah from DatoCMS — the source tajweedusa.org shows
   const scheduleDays = useSchedule(now, 10); // next 10 days of prayer times (rolling, cached, raw)
 
+  const p2 = (n: number) => String(n).padStart(2, '0');
+  const todayDate = `${now.getFullYear()}-${p2(now.getMonth() + 1)}-${p2(now.getDate())}`;
+
+  // Adhān/sunrise/date come from the website feed when it has today; otherwise (website
+  // down, or only an older day cached) they're computed right here on the TV.
+  const feedIsToday = feed.prayerTimes.date === todayDate;
+  const localToday = useMemo(() => localPrayerTimes(todayDate), [todayDate]);
+  const baseTimes = feedIsToday ? feed.prayerTimes : localToday;
+
   // Iqāmah rules, shared by the board and the schedule: manual backup → DatoCMS → Maghrib
-  // pinned to adhān + offset (its adhān shifts daily). Adhān/sunrise/date stay from the feed.
+  // pinned to adhān + offset (its adhān shifts daily).
   const maghribOffsetMin = cfg.manualTimes?.maghribOffsetMin;
-  const prayerTimes = resolveIqamah(feed.prayerTimes, {
+  const prayerTimes = resolveIqamah(baseTimes, {
     manual: cfg.manualTimes,
     dato: datoIqamah,
     maghribOffsetMin,
-    live: !stale,
+    live: !stale && feedIsToday,
     now,
   });
 
@@ -55,8 +65,6 @@ export default function App() {
 
   // Slides only change when the feed, the schedule, or the calendar day changes —
   // keep them stable across the 1s clock tick so the rotation timer isn't reset.
-  const p2 = (n: number) => String(n).padStart(2, '0');
-  const todayDate = `${now.getFullYear()}-${p2(now.getMonth() + 1)}-${p2(now.getDate())}`;
   const dayKey = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}`;
   const slides = useMemo(
     () => [...buildSlides(feed, now), ...buildScheduleSlide(scheduleRows)],

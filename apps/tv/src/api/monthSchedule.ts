@@ -1,5 +1,6 @@
 import type { PrayerTimesResponse } from './types';
 import { prayerApiUrl } from './prayerTimes';
+import { localPrayerTimes } from '../domain/localTimes';
 
 /** One day's iqamah row for the month schedule. */
 export interface MonthDay {
@@ -40,8 +41,8 @@ export interface ScheduleDay {
 /**
  * Prayer times for the next `days` days from today — one request per day to the
  * real /api/prayer-times?date=… (proxied same-origin). Returned raw so the caller can run
- * the same iqāmah rules as the board (DatoCMS / manual / Maghrib offset). Resilient: days
- * that fail are dropped rather than failing the whole window.
+ * the same iqāmah rules as the board (DatoCMS / manual / Maghrib offset). Resilient: a day
+ * that fails is computed on the TV instead, so the window is always complete.
  */
 export async function fetchSchedule(ref: Date, days: number, signal?: AbortSignal): Promise<ScheduleDay[]> {
   const base = prayerApiUrl();
@@ -52,5 +53,16 @@ export async function fetchSchedule(ref: Date, days: number, signal?: AbortSigna
       return { date, pt: (await res.json()) as PrayerTimesResponse };
     }),
   );
-  return settled.flatMap((s) => (s.status === 'fulfilled' ? [s.value] : []));
+  // a day the website can't give (down, or a bad response) is computed on the TV instead
+  return scheduleDates(ref, days).map((date, i) => {
+    const s = settled[i];
+    return s.status === 'fulfilled' && Array.isArray(s.value.pt?.prayers) && s.value.pt.prayers.length
+      ? s.value
+      : { date, pt: localPrayerTimes(date) };
+  });
+}
+
+/** The next `days` days computed on the TV — shown until (or instead of) the website answering. */
+export function localSchedule(ref: Date, days: number): ScheduleDay[] {
+  return scheduleDates(ref, days).map((date) => ({ date, pt: localPrayerTimes(date) }));
 }

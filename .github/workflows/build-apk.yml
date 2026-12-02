@@ -49,6 +49,11 @@ jobs:
 
       - name: Build web app
         run: npm run build -w apps/tv
+        env:
+          # the display is built into the APK, so it calls the website feed directly
+          # (on Vercel the same paths are proxied same-origin by vercel.json)
+          VITE_DISPLAY_FEED: https://tajweed-website-beige.vercel.app/api/display
+          VITE_PRAYER_API: https://tajweed-website-beige.vercel.app/api/prayer-times
 
       - name: Capacitor sync
         working-directory: apps/tv
