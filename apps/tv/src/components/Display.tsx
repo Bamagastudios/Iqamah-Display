@@ -14,6 +14,7 @@ import { PrayerTable } from './PrayerTable';
 import { PrayingOverlay } from './PrayingOverlay';
 import { SecondaryTimes } from './SecondaryTimes';
 import { SidePanel, type SidePanelMode } from './SidePanel';
+import { APP_VERSION } from '../version';
 
 interface DisplayProps {
   data: PrayerTimesResponse;
@@ -140,7 +141,8 @@ export function Display({
           )}
         </div>
 
-        <footer style={{ marginTop: 14, display: 'flex', justifyContent: 'flex-end', font: `400 20px ${font.body}`, color: color.plasterDim, minHeight: 22 }}>
+        <footer style={{ marginTop: 14, display: 'flex', justifyContent: 'space-between', font: `400 20px ${font.body}`, color: color.plasterDim, minHeight: 22 }}>
+          <span style={{ opacity: 0.45 }}>v{APP_VERSION}</span>
           {stale && <span>offline · showing last update</span>}
         </footer>
       </div>

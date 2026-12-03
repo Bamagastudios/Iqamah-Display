@@ -73,12 +73,16 @@ jobs:
           if-no-files-found: error
 
       # Publish the APK as a release asset so it has a stable public download URL
-      # (works with the Fire TV "Downloader" app once the repo is public).
+      # (works with the Fire TV "Downloader" app). Named masjid-tv.apk — not app-debug.apk —
+      # so Downloader can't reuse an old file it saved under that name.
+      - name: Name the APK
+        run: cp apps/tv/android/app/build/outputs/apk/debug/app-debug.apk masjid-tv.apk
+
       - name: Publish APK to release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: tv
           name: Masjid TV — latest APK
-          body: Sideloadable Fire TV / Android TV build. Download app-debug.apk below.
-          files: apps/tv/android/app/build/outputs/apk/debug/app-debug.apk
+          body: Sideloadable Fire TV / Android TV build. Download masjid-tv.apk below.
+          files: masjid-tv.apk
           fail_on_unmatched_files: true
