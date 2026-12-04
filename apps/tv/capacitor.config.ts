@@ -4,12 +4,10 @@ const config: CapacitorConfig = {
   appId: 'org.tajweedusa.masjidtv',
   appName: 'Masjid TV',
   webDir: 'dist',
-  server: {
-    // Load the live display so updates ship by redeploy — no reinstalling the APK.
-    // (Swap back to the bundled layer for a fully offline "final" build later.)
-    url: 'https://iqamah-display-admin-4pwk.vercel.app',
-    cleartext: false,
-  },
+  // The display is built into the app (webDir) — it needs no web host, so the screen keeps
+  // running if a hosting account is paused or the internet drops. It talks to DatoCMS,
+  // Supabase and the website feed directly; prayer times are computed on the TV when the
+  // feed is down. Updates ship as a new APK.
   android: {
     allowMixedContent: false,
   },

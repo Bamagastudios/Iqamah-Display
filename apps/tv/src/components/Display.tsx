@@ -2,7 +2,7 @@ import { type CSSProperties } from 'react';
 import { color, font } from '../theme/tokens';
 import type { PrayerTimesResponse } from '../api/types';
 import { buildPrayerInstants, countdown, currentState, nextIqamah } from '../domain/schedule';
-import { nightDimLevel } from '../domain/ambient';
+import { glowShift, nightDimLevel } from '../domain/ambient';
 import { formatClock, padCountdown } from '../domain/format';
 import { arabicFor, buildDisplayRows, formatGregorian } from '../domain/display';
 import type { Slide } from '../domain/content';
@@ -14,6 +14,7 @@ import { PrayerTable } from './PrayerTable';
 import { PrayingOverlay } from './PrayingOverlay';
 import { SecondaryTimes } from './SecondaryTimes';
 import { SidePanel, type SidePanelMode } from './SidePanel';
+import { APP_VERSION } from '../version';
 
 interface DisplayProps {
   data: PrayerTimesResponse;
@@ -26,7 +27,7 @@ interface DisplayProps {
   announcementIndex?: number;
   /** Donate link → rendered as a scannable QR in the side panel. */
   donateUrl?: string;
-  /** Faint ambient motion; off → static gradient (reduced motion / low power). */
+  /** Background glows step to a new spot once an hour; off → they stay put. Never animated. */
   ambientMotion?: boolean;
   /** High-visibility banner (e.g. "Janāzah after Dhuhr today"). */
   alertEnabled?: boolean;
@@ -94,7 +95,7 @@ export function Display({
 
   return (
     <div style={page}>
-      <AmbientBackground enabled={ambientMotion} />
+      <AmbientBackground shift={ambientMotion ? glowShift(now) : undefined} />
 
       <div style={content}>
         {showAlert && (
@@ -140,7 +141,8 @@ export function Display({
           )}
         </div>
 
-        <footer style={{ marginTop: 14, display: 'flex', justifyContent: 'flex-end', font: `400 20px ${font.body}`, color: color.plasterDim, minHeight: 22 }}>
+        <footer style={{ marginTop: 14, display: 'flex', justifyContent: 'space-between', font: `400 20px ${font.body}`, color: color.plasterDim, minHeight: 22 }}>
+          <span style={{ opacity: 0.45 }}>v{APP_VERSION}</span>
           {stale && <span>offline · showing last update</span>}
         </footer>
       </div>

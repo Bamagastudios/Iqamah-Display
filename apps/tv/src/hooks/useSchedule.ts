@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { fetchSchedule, type ScheduleDay } from '../api/monthSchedule';
+import { fetchSchedule, localSchedule, type ScheduleDay } from '../api/monthSchedule';
 
 // v2 caches raw per-day responses (v1 held pre-baked rows) — bumped so old data is ignored.
 const KEY = 'masjidtv.schedule.v2';
@@ -30,19 +30,19 @@ function writeCache(key: string, days: ScheduleDay[]): void {
 
 /**
  * The next `days` days of prayer times (a rolling window starting today), raw — the caller
- * applies the iqāmah rules so the schedule always matches the board. Hydrates from cache
- * instantly, fetches in the background, and refetches when the day rolls over. Returns []
- * until data is available (callers skip the schedule when empty).
+ * applies the iqāmah rules so the schedule always matches the board. Hydrates from cache (or
+ * times computed on the TV) instantly, fetches in the background, and refetches when the day
+ * rolls over. Never empty.
  */
 export function useSchedule(now: Date, days = 14): ScheduleDay[] {
   const key = `${dayStamp(now)}:${days}`;
-  const [rows, setRows] = useState<ScheduleDay[]>(() => readCache(key) ?? []);
+  const [rows, setRows] = useState<ScheduleDay[]>(() => readCache(key) ?? localSchedule(now, days));
 
   useEffect(() => {
     let active = true;
     const ac = new AbortController();
-    const cached = readCache(key);
-    if (cached) setRows(cached);
+    // a new day: the cached window (or, failing that, times computed here) until the fetch lands
+    setRows(readCache(key) ?? localSchedule(now, days));
 
     fetchSchedule(now, days, ac.signal)
       .then((result) => {

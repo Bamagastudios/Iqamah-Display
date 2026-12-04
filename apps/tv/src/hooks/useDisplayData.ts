@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { DisplayFeed } from '../api/displayFeed';
 import { fetchDisplayFeed } from '../api/displayFeed';
 import { readCache, writeCache } from '../api/cache';
-import { sampleFeedForToday } from '../fixtures';
+import { localPrayerTimes } from '../domain/localTimes';
 
 const POLL_MS = 30_000; // the feed refreshes ~every 30s
 
@@ -18,12 +18,22 @@ export interface DisplayDataState {
   error: string | null;
 }
 
+function todayStamp(now = new Date()): string {
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`;
+}
+
+/** Today's times computed on the TV — the starting point before the website ever answers. */
+function localFeed(): DisplayFeed {
+  return { updatedAt: '', theme: {}, announcements: [], upcomingEvents: [], prayerTimes: localPrayerTimes(todayStamp()) };
+}
+
 function initialState(): DisplayDataState {
   const cached = readCache();
   if (cached) {
     return { feed: cached.data, source: 'cache', stale: true, lastUpdated: cached.fetchedAt, error: null };
   }
-  return { feed: sampleFeedForToday(), source: 'sample', stale: true, lastUpdated: null, error: null };
+  return { feed: localFeed(), source: 'sample', stale: true, lastUpdated: null, error: null };
 }
 
 /** Same feed content, ignoring `updatedAt` (the API may stamp it on every request). */
@@ -32,7 +42,7 @@ function sameContent(a: DisplayFeed, b: DisplayFeed): boolean {
 }
 
 /**
- * Resilient feed state: hydrate from cache/sample (no blank paint) → fetch on mount →
+ * Resilient feed state: hydrate from cache / times computed on the TV (no blank paint) → fetch on mount →
  * poll every 30s → on any failure keep last-known-good and mark `stale`. Never blanks.
  */
 export function useDisplayData(pollMs = POLL_MS): DisplayDataState {
